@@ -1,0 +1,130 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # يعيد ترتيب الملفات المسطّحة (الموجودة في الجذر) إلى مجلداتها الصحيحة.
+      # إن كانت المجلدات موجودة أصلاً لا يغيّر شيئاً.
+      - name: Restore project structure
+        run: |
+          missing=0
+          while IFS='|' read -r name path; do
+            [ -z "$name" ] && continue
+            if [ "$name" = "$path" ]; then
+              [ -f "$path" ] || { echo "::error::ملف ناقص: $name"; missing=1; }
+            elif [ -f "$name" ]; then
+              mkdir -p "$(dirname "$path")"
+              cp "$name" "$path"
+            elif [ ! -f "$path" ]; then
+              echo "::error::ملف ناقص: $name"
+              missing=1
+            fi
+          done <<'EOF'
+          amine.keystore|app/amine.keystore
+          app-build.gradle.kts|app/build.gradle.kts
+          proguard-rules.pro|app/proguard-rules.pro
+          AndroidManifest.xml|app/src/main/AndroidManifest.xml
+          AmineApp.kt|app/src/main/java/com/amine/app/AmineApp.kt
+          MainActivity.kt|app/src/main/java/com/amine/app/MainActivity.kt
+          AiClient.kt|app/src/main/java/com/amine/app/ai/AiClient.kt
+          CodeExtractor.kt|app/src/main/java/com/amine/app/ai/CodeExtractor.kt
+          HttpAiClient.kt|app/src/main/java/com/amine/app/ai/HttpAiClient.kt
+          FreeAiClient.kt|app/src/main/java/com/amine/app/ai/FreeAiClient.kt
+          WebKnowledge.kt|app/src/main/java/com/amine/app/ai/WebKnowledge.kt
+          Writer.kt|app/src/main/java/com/amine/app/ai/Writer.kt
+          PlanParser.kt|app/src/main/java/com/amine/app/ai/PlanParser.kt
+          Prompts.kt|app/src/main/java/com/amine/app/ai/Prompts.kt
+          AmineAccessibilityService.kt|app/src/main/java/com/amine/app/assistant/AmineAccessibilityService.kt
+          AssistantBrain.kt|app/src/main/java/com/amine/app/assistant/AssistantBrain.kt
+          AssistantCard.kt|app/src/main/java/com/amine/app/assistant/AssistantCard.kt
+          AssistantService.kt|app/src/main/java/com/amine/app/assistant/AssistantService.kt
+          BootReceiver.kt|app/src/main/java/com/amine/app/assistant/BootReceiver.kt
+          PhoneActions.kt|app/src/main/java/com/amine/app/assistant/PhoneActions.kt
+          EventLog.kt|app/src/main/java/com/amine/app/data/EventLog.kt
+          Models.kt|app/src/main/java/com/amine/app/data/model/Models.kt
+          ProjectRepository.kt|app/src/main/java/com/amine/app/data/project/ProjectRepository.kt
+          SettingsRepository.kt|app/src/main/java/com/amine/app/data/settings/SettingsRepository.kt
+          AppContainer.kt|app/src/main/java/com/amine/app/di/AppContainer.kt
+          Partnership.kt|app/src/main/java/com/amine/app/engine/Partnership.kt
+          PlannerEngine.kt|app/src/main/java/com/amine/app/engine/PlannerEngine.kt
+          ProjectRunner.kt|app/src/main/java/com/amine/app/engine/ProjectRunner.kt
+          BackgroundCard.kt|app/src/main/java/com/amine/app/service/BackgroundCard.kt
+          BuildService.kt|app/src/main/java/com/amine/app/service/BuildService.kt
+          Notifications.kt|app/src/main/java/com/amine/app/service/Notifications.kt
+          Components.kt|app/src/main/java/com/amine/app/ui/common/Components.kt
+          EventsCard.kt|app/src/main/java/com/amine/app/ui/common/EventsCard.kt
+          Export.kt|app/src/main/java/com/amine/app/ui/common/Export.kt
+          HomeScreen.kt|app/src/main/java/com/amine/app/ui/home/HomeScreen.kt
+          HomeViewModel.kt|app/src/main/java/com/amine/app/ui/home/HomeViewModel.kt
+          ApprovalCard.kt|app/src/main/java/com/amine/app/ui/monitor/ApprovalCard.kt
+          AutoTestCard.kt|app/src/main/java/com/amine/app/ui/monitor/AutoTestCard.kt
+          CompletionCard.kt|app/src/main/java/com/amine/app/ui/monitor/CompletionCard.kt
+          MonitorScreen.kt|app/src/main/java/com/amine/app/ui/monitor/MonitorScreen.kt
+          MonitorViewModel.kt|app/src/main/java/com/amine/app/ui/monitor/MonitorViewModel.kt
+          PartnerCards.kt|app/src/main/java/com/amine/app/ui/monitor/PartnerCards.kt
+          AmineNavHost.kt|app/src/main/java/com/amine/app/ui/navigation/AmineNavHost.kt
+          PreviewScreen.kt|app/src/main/java/com/amine/app/ui/preview/PreviewScreen.kt
+          ProjectsScreen.kt|app/src/main/java/com/amine/app/ui/projects/ProjectsScreen.kt
+          SettingsScreen.kt|app/src/main/java/com/amine/app/ui/settings/SettingsScreen.kt
+          SettingsViewModel.kt|app/src/main/java/com/amine/app/ui/settings/SettingsViewModel.kt
+          Theme.kt|app/src/main/java/com/amine/app/ui/theme/Theme.kt
+          MicButton.kt|app/src/main/java/com/amine/app/voice/MicButton.kt
+          Speaker.kt|app/src/main/java/com/amine/app/voice/Speaker.kt
+          ic_launcher_foreground.xml|app/src/main/res/drawable/ic_launcher_foreground.xml
+          ic_launcher.xml|app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          ic_launcher_round.xml|app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          themes-night.xml|app/src/main/res/values-night/themes.xml
+          colors.xml|app/src/main/res/values/colors.xml
+          strings.xml|app/src/main/res/values/strings.xml
+          themes.xml|app/src/main/res/values/themes.xml
+          accessibility_service_config.xml|app/src/main/res/xml/accessibility_service_config.xml
+          file_paths.xml|app/src/main/res/xml/file_paths.xml
+          root-build.gradle.kts|build.gradle.kts
+          gradle.properties|gradle.properties
+          gradle-wrapper.properties|gradle/wrapper/gradle-wrapper.properties
+          settings.gradle.kts|settings.gradle.kts
+          EOF
+          [ "$missing" = 0 ]
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Amine-debug.apk
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amine-APK
+          path: Amine-debug.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Amine build ${{ github.run_number }}
+          files: Amine-debug.apk
+          
